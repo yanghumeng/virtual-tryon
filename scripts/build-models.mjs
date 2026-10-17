@@ -79,13 +79,27 @@ function ellipseRings(sections, seg, splits = 2) {
   })
 }
 
-function addLoft(mesh, rings, { capStart = false, capEnd = false, skip = null } = {}) {
+function ellipseArc(sections, seg, gap = 0.62, splits = 2) {
+  const start = Math.PI / 2 + gap
+  const end = Math.PI / 2 - gap + Math.PI * 2
+  return densify(sections, splits).map(([y, rx, rz, z = 0]) => {
+    const ring = []
+    for (let j = 0; j <= seg; j++) {
+      const a = start + ((end - start) * j) / seg
+      ring.push([Math.cos(a) * rx, y, z + Math.sin(a) * rz])
+    }
+    return ring
+  })
+}
+
+function addLoft(mesh, rings, { capStart = false, capEnd = false, skip = null, closed = true } = {}) {
   const iStart = mesh.icount
   const n = rings[0].length
+  const columns = closed ? n : n - 1
   const ids = rings.map((ring) => ring.map((p) => mesh.add(p[0], p[1], p[2])))
   for (let i = 0; i < rings.length - 1; i++) {
-    for (let j = 0; j < n; j++) {
-      const j2 = (j + 1) % n
+    for (let j = 0; j < columns; j++) {
+      const j2 = closed ? (j + 1) % n : j + 1
       if (skip?.(rings[i], rings[i + 1], j)) continue
       const a = ids[i][j]
       const b = ids[i][j2]
@@ -262,22 +276,6 @@ function withMirror(mesh, build) {
   mirrorXFrom(mesh, v0, i0)
 }
 
-function frontGap(angle) {
-  return (ringA, ringB, j) => {
-    const j2 = (j + 1) % ringA.length
-    const pts = [ringA[j], ringA[j2], ringB[j], ringB[j2]]
-    let mx = 0
-    let mz = 0
-    for (const p of pts) {
-      mx += p[0]
-      mz += p[2]
-    }
-    mx /= 4
-    mz /= 4
-    return mz > 0 && Math.abs(Math.atan2(mx, mz)) < angle
-  }
-}
-
 const BODY_ARM = [
   [0.07, 1.37, 0.01],
   [0.15, 1.33, 0.02],
@@ -368,18 +366,17 @@ function buildShirt() {
 
 function buildBlazer() {
   const mesh = createMesh()
-  const gap = frontGap(0.58)
   addLoft(
     mesh,
-    ellipseRings([
+    ellipseArc([
       [0.74, 0.166, 0.128],
       [0.9, 0.176, 0.134],
       [1.08, 0.158, 0.12],
       [1.24, 0.178, 0.13],
       [1.36, 0.214, 0.132],
       [1.43, 0.2, 0.118],
-    ], 36),
-    { skip: gap },
+    ], 40),
+    { closed: false },
   )
   addLoft(mesh, ellipseRings([
     [1.36, 0.09, 0.078],
