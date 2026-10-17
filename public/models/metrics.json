@@ -1,0 +1,13 @@
+{
+  "targetHeight": 1.72,
+  "bodyWidth": 0.6978,
+  "bodyDepth": 0.2326,
+  "triangles": {
+    "body": 2976,
+    "tee": 624,
+    "shirt": 992,
+    "blazer": 920,
+    "trousers": 576,
+    "dress": 864
+  }
+}
